@@ -1,38 +1,32 @@
-# from app.services.ingestion import ingest
-from app.services.chat import RAGService
+from app.services.agent import ClauseAgent
+import asyncio
 
-
-def main():
-    rag_service = RAGService()
+async def main():
+    clause_agent = await ClauseAgent.create()
     try:
-        query = input("You: ").strip()
-        result = rag_service.ask(query)
+        thread_id = None
+        while True:
+            question = input("You: ").strip()
+            if not question:
+                continue
 
-        # if result.sources:
-        #     pass
+            reply = await clause_agent.ask(question, thread_id)
+            thread_id = reply.thread_id
 
-        print(f"AI: {result.answer}")
+            print(f"AI: {reply.answer}")
+            print(f"--- searched: {reply.searches}")
+            print(f"--- pages:    {[s.page for s in reply.sources]}")
 
-
-
+            # state = clause_agent.agent.get_state({"configurable": {"thread_id": thread_id}})
+            # print(f"--- memory:     {len(state.values["messages"])} messages")
     except (KeyboardInterrupt, EOFError):
-        pass
+        print()
     finally:
-        rag_service.close()
+        await clause_agent.close()
 
 
 if __name__ == "__main__":
-    # print(f"Ingested {ingest()} chunks!")
-    main()
+    asyncio.run(main=main())
 
-
-
-
-
-
-
-# Pinecone, Pgvector, Milvas, Qdrant, Weviate
-# Chroma, Faiss
-
-# Packages to Install:
-# uv add langchain langchain-core langchain-text-splitters langchain-ollama pydantic pydantic-settings langchain-qdrant langchian-client langchain-community pypdf
+# cd api
+# uv run python -m app.cli

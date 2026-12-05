@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import re
+
 # from pypdf import PdfReader
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
@@ -18,8 +19,12 @@ STAFF_ONLY = re.compile(
 )
 
 
-def load(path: Path) -> list[Document]:     # Return List Of Documents # Langchain Class "Documents"->its attributes-> Page_content,Meta_Data,id
-    docs = PyPDFLoader(path).load()         # Creating Multiple Objects
+def load(
+    path: Path,
+) -> list[
+    Document
+]:  # Return List Of Documents # Langchain Class "Documents"->its attributes-> Page_content,Meta_Data,id
+    docs = PyPDFLoader(path).load()  # Creating Multiple Objects
     for doc in docs:
         doc.page_content = STAFF_ONLY.sub("", doc.page_content).strip()
     return [doc for doc in docs if doc.page_content]
@@ -38,19 +43,19 @@ def ingest(path: str | None = None) -> int:
         chunk_overlap=settings.chunk_overlap,
         separators=["\n\n", "\n", " ", ""],
     )
-    chunks = text_splitter.split_documents(documents)   # splitting Chunks
+    chunks = text_splitter.split_documents(documents)  # splitting Chunks
     if not chunks:
         raise ValueError(f"No text found in {file}")
 
     # 3. Embed: check the model works before the old collection is deleted
-    
-    embed = get_embeddings(settings)        # Converting chunks into Vectors
+
+    embed = get_embeddings(settings)  # Converting chunks into Vectors
 
     # 4. Store
 
     client = get_qdrant_client(settings)
 
-    try : 
+    try:
         if client.collection_exists(collection_name=settings.collection):
             client.delete_collection(collection_name=settings.collection)
 
@@ -58,23 +63,25 @@ def ingest(path: str | None = None) -> int:
 
         client.create_collection(
             collection_name=settings.collection,
-            vectors_config={"dense": VectorParams(
-                size=settings.embed_dim,
-                distance=Distance.COSINE,
-            )},
-            sparse_vectors_config= {"sparse": SparseVectorParams()}
+            vectors_config={
+                "dense": VectorParams(
+                    size=settings.embed_dim,
+                    distance=Distance.COSINE,
+                )
+            },
+            sparse_vectors_config={"sparse": SparseVectorParams()},
         )
 
         # Storing chunks in collection vector databse using this model
 
-        vector_store= QdrantVectorStore(
-            client= client,
-            collection_name= settings.collection,
+        vector_store = QdrantVectorStore(
+            client=client,
+            collection_name=settings.collection,
             embedding=embed,
             vector_name="dense",
             retrieval_mode=RetrievalMode.HYBRID,
             sparse_embedding=FastEmbedSparse(model_name="Qdrant/bm25"),
-            sparse_vector_name="sparse"
+            sparse_vector_name="sparse",
         )
         vector_store.add_documents(documents=chunks)
 
@@ -83,5 +90,6 @@ def ingest(path: str | None = None) -> int:
 
     return len(chunks)
 
-if __name__=="__main__":
+
+if __name__ == "__main__":
     print(ingest(), "chunks indexed!")

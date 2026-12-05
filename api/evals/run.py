@@ -8,8 +8,15 @@ from app.services.chat import RAGService
 
 DATASET_PATH = "evals/golden_v2.jsonl"
 RESULT_PATH = Path(__file__).resolve().parent / "result.txt"
-REFUSALS = ["don't know", "do not know", "not mention", "doesn't mention",
-            "doesn't cover", "does not cover", "no information"]
+REFUSALS = [
+    "don't know",
+    "do not know",
+    "not mention",
+    "doesn't mention",
+    "doesn't cover",
+    "does not cover",
+    "no information",
+]
 
 
 def clean(text):
@@ -25,7 +32,9 @@ def pct(results):
     return f"{sum(results) / len(results):.0%}" if results else "n/a"
 
 
-def format_run_info(rag: RAGService, test_count: int, started_at: datetime) -> list[str]:
+def format_run_info(
+    rag: RAGService, test_count: int, started_at: datetime
+) -> list[str]:
     s = rag.settings
     return [
         "=" * 60,
@@ -74,7 +83,9 @@ def main() -> None:
 
             if t["type"] == "answerable":
                 # What did the librarian actually hand the writer?
-                chunks = rag.store.similarity_search(t["question"], k=rag.settings.top_k)
+                chunks = rag.store.similarity_search(
+                    t["question"], k=rag.settings.top_k
+                )
                 context = clean(" ".join(c.page_content for c in chunks))
 
                 found = all(has(context, w) for w in t["must_include"])
@@ -83,7 +94,11 @@ def main() -> None:
                 fact_found.append(found)
                 correct.append(ok)
                 passed = ok
-                blame = "generator: the fact WAS in the chunks" if found else "retriever: the fact was NOT in the chunks"
+                blame = (
+                    "generator: the fact WAS in the chunks"
+                    if found
+                    else "retriever: the fact was NOT in the chunks"
+                )
             elif t["type"] == "out_of_scope":
                 passed = any(p in answer for p in REFUSALS)
                 refused.append(passed)
@@ -98,7 +113,7 @@ def main() -> None:
 
             emit(f"{'✓' if passed else '✗'} {t['id']}")
             if not passed:
-                emit(f"   answer: {result.answer}")   # full answer, not cut off
+                emit(f"   answer: {result.answer}")  # full answer, not cut off
                 emit(f"   blame:  {blame}")
     finally:
         rag.close()
