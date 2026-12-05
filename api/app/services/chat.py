@@ -1,8 +1,7 @@
 # Indexing # Answering
 # Universal Functions: init_chat_model, init_embeddings, create_agent
-
 from langchain.chat_models import init_chat_model # Unified Function - can use any model
-from langchain_qdrant import QdrantVectorStore
+from langchain_qdrant import QdrantVectorStore, FastEmbedSparse, RetrievalMode
 from pydantic import BaseModel, Field
 
 from app.core.config import get_settings, get_embeddings, get_qdrant_client
@@ -30,7 +29,11 @@ class RAGService():
         self.store = QdrantVectorStore(
             client=self.client,
             collection_name=self.settings.collection,
-            embedding=get_embeddings(self.settings)
+            embedding=get_embeddings(self.settings),
+            retrieval_mode=RetrievalMode.HYBRID,
+            vector_name="dense",
+            sparse_embedding=FastEmbedSparse(model_name="Qdrant/bm25"),
+            sparse_vector_name="sparse"
         )
 
         llm_kwargs = {
