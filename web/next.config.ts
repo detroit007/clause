@@ -1,10 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
+  devIndicators: false, // hide the Next.js "N" badge in dev (errors still show)
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
